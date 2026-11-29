@@ -10,9 +10,10 @@
    ───────────────────────────────────────────── */
 
 import { useRouter } from "next/navigation";
-import { AlertTriangle } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useSession } from "@/hooks/useSession";
+import { RunStoppedNotice, stoppedMidway } from "@/components/ui/RunStoppedNotice";
 
 // Fix 8: empty string hides the link until a real number is configured
 const WHATSAPP_NUMBER = ""; // set to your real WhatsApp number (e.g. "2348012345678")
@@ -45,12 +46,12 @@ export function ErrorScreen() {
 
   return (
     <div className="page-enter px-6 pb-12 flex flex-col">
-      {/* ── Warning icon ──────────────────────────── */}
+      {/* ── Retry icon ────────────────────────────── */}
       <div className="mt-10 mb-6">
-        <AlertTriangle
+        <RefreshCw
           size={48}
           aria-hidden="true"
-          style={{ color: "var(--warning)" }}
+          style={{ color: "var(--accent-blue)" }}
         />
       </div>
 
@@ -59,12 +60,16 @@ export function ErrorScreen() {
         className="font-display font-semibold text-cb-primary"
         style={{ fontSize: "28px" }}
       >
-        Something went wrong
+        {errorDetails && stoppedMidway(errorDetails.completedBefore, errorDetails.totalCourses)
+          ? "Your run stopped partway"
+          : "Your run stopped"}
       </h1>
-      <p className="font-body text-[14px] text-cb-secondary mt-3 leading-relaxed">
-        Don&apos;t worry — your ₦1,500 payment is still valid. Re-enter your
-        portal password below to try again. No extra charge.
-      </p>
+
+      {/* ── Reassurance + retry notice ────────────── */}
+      <RunStoppedNotice
+        completedBefore={errorDetails?.completedBefore ?? 0}
+        totalCourses={errorDetails?.totalCourses ?? 0}
+      />
 
       {/* ── Error context ─────────────────────────── */}
       {errorDetails && (
@@ -81,13 +86,10 @@ export function ErrorScreen() {
           <p className="font-body text-[13px] text-cb-secondary">
             <span className="text-cb-primary font-medium">Progress: </span>
             {errorDetails.completedBefore} of {errorDetails.totalCourses} courses
-            completed before the error
+            completed before it stopped
           </p>
-          <p
-            className="font-body text-[12px] mt-1 leading-snug"
-            style={{ color: "var(--error)" }}
-          >
-            {errorDetails.message}
+          <p className="font-body text-[12px] mt-1 leading-snug text-cb-muted">
+            Details: {errorDetails.message}
           </p>
         </div>
       )}

@@ -109,7 +109,7 @@ export function ProgressScreen() {
         </h1>
         <p className="font-body text-[14px] text-cb-secondary mt-1">
           {isReconnecting
-            ? "Reconnecting to server..."
+            ? "Connection dropped. Don't panic, your progress is safe. Reconnecting..."
             : "Sit tight — we're handling it."}
         </p>
 
