@@ -10,7 +10,9 @@
    ───────────────────────────────────────────── */
 
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { RefreshCw } from "lucide-react";
+import { stripEmoji } from "@/lib/logFormat";
 import { Button } from "@/components/ui/Button";
 import { useSession } from "@/hooks/useSession";
 import { RunStoppedNotice, stoppedMidway } from "@/components/ui/RunStoppedNotice";
@@ -45,15 +47,16 @@ export function ErrorScreen() {
   }
 
   return (
-    <div className="page-enter px-6 pb-12 flex flex-col">
+    <div className="px-6 pb-12 flex flex-col">
       {/* ── Retry icon ────────────────────────────── */}
-      <div className="mt-10 mb-6">
-        <RefreshCw
-          size={48}
-          aria-hidden="true"
-          style={{ color: "var(--accent-blue)" }}
-        />
-      </div>
+      <motion.div
+        className="mt-10 mb-6 flex size-16 items-center justify-center rounded-full bg-cb-green-dim"
+        initial={{ scale: 0.6, opacity: 0, rotate: -90 }}
+        animate={{ scale: 1, opacity: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 200, damping: 18 }}
+      >
+        <RefreshCw size={28} aria-hidden="true" style={{ color: "var(--accent-blue)" }} />
+      </motion.div>
 
       {/* ── Heading ───────────────────────────────── */}
       <h1
@@ -89,7 +92,7 @@ export function ErrorScreen() {
             completed before it stopped
           </p>
           <p className="font-body text-[12px] mt-1 leading-snug text-cb-muted">
-            Details: {errorDetails.message}
+            Details: {stripEmoji(errorDetails.message)}
           </p>
         </div>
       )}
@@ -101,8 +104,9 @@ export function ErrorScreen() {
           fullWidth
           onClick={handleRetry}
           aria-label="Retry assessment at no extra charge"
+          withArrow
         >
-          Re-enter Password to Retry →
+          Re-enter password to retry
         </Button>
 
         {/* Fix 8: only render when a real number is configured */}

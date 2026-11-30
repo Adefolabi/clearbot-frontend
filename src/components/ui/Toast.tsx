@@ -4,8 +4,8 @@
    CLEARBOT — Toast notification system
    Provides ToastProvider (wraps the app) and
    useToast() hook. Toasts auto-dismiss after 4 s,
-   slide in from the top, and support success /
-   error / warning variants with coloured left borders.
+   spring in from the top and show an icon for
+   success / error / warning.
    ───────────────────────────────────────────── */
 
 import React, {
@@ -16,7 +16,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { AlertTriangle, CheckCircle2, X, XCircle, type LucideIcon } from "lucide-react";
 import type { ToastItem } from "@/types";
 
 interface ToastContextValue {
@@ -28,13 +29,9 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
+  // Exit animation is handled by <AnimatePresence>, so removal is immediate.
   const removeToast = useCallback((id: string) => {
-    setToasts((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, exiting: true } : t)),
-    );
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 150);
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const addToast = useCallback(
@@ -68,27 +65,27 @@ function ToastList({
   toasts: ToastItem[];
   onDismiss: (id: string) => void;
 }) {
-  if (toasts.length === 0) return null;
-
   return (
     <div
       aria-live="polite"
       aria-atomic="false"
-      className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] flex flex-col gap-2 w-full max-w-xs px-4"
+      className="pointer-events-none fixed inset-x-0 top-4 z-[9999] flex flex-col items-center gap-2 px-4"
     >
-      {toasts.map((toast) => (
-        <ToastCard key={toast.id} toast={toast} onDismiss={onDismiss} />
-      ))}
+      <AnimatePresence initial={false}>
+        {toasts.map((toast) => (
+          <ToastCard key={toast.id} toast={toast} onDismiss={onDismiss} />
+        ))}
+      </AnimatePresence>
     </div>
   );
 }
 
 /* ─── Individual toast card ──────────────────── */
 
-const BORDER_COLORS: Record<ToastItem["type"], string> = {
-  success: "var(--accent-green)",
-  error:   "var(--error)",
-  warning: "var(--warning)",
+const LOOKS: Record<ToastItem["type"], { Icon: LucideIcon; color: string }> = {
+  success: { Icon: CheckCircle2,  color: "var(--success)" },
+  error:   { Icon: XCircle,       color: "var(--error)" },
+  warning: { Icon: AlertTriangle, color: "var(--warning)" },
 };
 
 function ToastCard({
@@ -99,6 +96,7 @@ function ToastCard({
   onDismiss: (id: string) => void;
 }) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { Icon, color } = LOOKS[toast.type];
 
   useEffect(() => {
     timerRef.current = setTimeout(() => onDismiss(toast.id), 4000);
@@ -108,26 +106,27 @@ function ToastCard({
   }, [toast.id, onDismiss]);
 
   return (
-    <div
+    <motion.div
+      layout
       role="alert"
-      className={[
-        "flex items-start gap-3 rounded-[10px] px-4 py-3",
-        "bg-cb-elevated border border-cb-border shadow-lg",
-        toast.exiting ? "toast-exit" : "toast-enter",
-      ].join(" ")}
-      style={{ borderLeftWidth: "4px", borderLeftColor: BORDER_COLORS[toast.type] }}
+      initial={{ opacity: 0, y: -16, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -12, scale: 0.96, transition: { duration: 0.15 } }}
+      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+      className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-[14px] border border-cb-border bg-cb-surface px-4 py-3 shadow-card"
     >
-      <p className="flex-1 font-body text-[13px] text-cb-primary leading-snug">
+      <Icon size={16} aria-hidden="true" className="mt-[1px] shrink-0" style={{ color }} />
+      <p className="flex-1 font-body text-[13px] leading-snug text-cb-primary">
         {toast.message}
       </p>
       <button
         type="button"
         aria-label="Dismiss notification"
         onClick={() => onDismiss(toast.id)}
-        className="text-cb-secondary hover:text-cb-primary transition-colors mt-0.5 shrink-0"
+        className="mt-0.5 shrink-0 text-cb-secondary transition-colors hover:text-cb-primary"
       >
         <X size={14} aria-hidden="true" />
       </button>
-    </div>
+    </motion.div>
   );
 }

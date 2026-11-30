@@ -11,6 +11,7 @@ import "./globals.css";
 import { TopBar } from "@/components/layout/TopBar";
 import { SessionProvider } from "@/hooks/useSession";
 import { ToastProvider } from "@/components/ui/Toast";
+import { MotionProvider } from "@/components/motion/MotionProvider";
 
 export const metadata: Metadata = {
   title: "CLEARBOT — Automate Your Bowen Assessments",
@@ -39,12 +40,14 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-cb-base text-cb-primary font-body antialiased">
-        <SessionProvider>
-          <ToastProvider>
-            <TopBar />
-            <main className="w-full">{children}</main>
-          </ToastProvider>
-        </SessionProvider>
+        <MotionProvider>
+          <SessionProvider>
+            <ToastProvider>
+              <TopBar />
+              <main className="w-full">{children}</main>
+            </ToastProvider>
+          </SessionProvider>
+        </MotionProvider>
       </body>
     </html>
   );

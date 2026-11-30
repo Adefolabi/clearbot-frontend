@@ -6,7 +6,15 @@ export default defineConfig({
   esbuild: { jsx: "automatic" },
   // Tests never process CSS; an inline (empty) config stops Vite loading postcss.config.js.
   css: { postcss: { plugins: [] } },
-  resolve: { alias: { "@": path.resolve(__dirname, "src") } },
+  resolve: {
+    alias: [
+      { find: "@", replacement: path.resolve(__dirname, "src") },
+      // Use the single-file CJS builds in tests. The ESM entries fan out into thousands
+      // of modules (one per icon), which times out on slow OneDrive-synced disks.
+      { find: /^lucide-react$/, replacement: path.resolve(__dirname, "node_modules/lucide-react/dist/cjs/lucide-react.js") },
+      { find: /^motion\/react$/, replacement: path.resolve(__dirname, "node_modules/motion/dist/cjs/react.js") },
+    ],
+  },
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],

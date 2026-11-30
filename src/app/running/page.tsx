@@ -25,7 +25,7 @@ export default function RunningPage() {
   if (!ready || !session.jobId) return null;
 
   return (
-    <div className="mx-auto w-full max-w-[480px]">
+    <div className="mx-auto w-full max-w-[600px]">
       <ProgressScreen />
     </div>
   );
