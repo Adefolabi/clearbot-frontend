@@ -2,28 +2,27 @@
 
 /* ─────────────────────────────────────────────
    CLEARBOT — StickyFooter layout component
-   Fixed bottom warning shown only on the /running
-   screen. Flashes a red border pulse when the
-   user switches away from the tab mid-run.
+   Fixed bottom bar on the /running screen asking
+   the student to keep the tab open. Briefly shakes
+   and turns red if they switch tabs mid-run.
    ───────────────────────────────────────────── */
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { motion } from "motion/react";
+import { MonitorSmartphone } from "lucide-react";
 
 export function StickyFooter() {
-  const [isPulsing, setIsPulsing] = useState(false);
+  const [warned, setWarned] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     function handleVisibilityChange() {
       if (document.hidden) {
-        setIsPulsing(true);
+        setWarned(true);
         if (timerRef.current) clearTimeout(timerRef.current);
-        // 3 pulses × 400ms each = 1.2s total
-        timerRef.current = setTimeout(() => setIsPulsing(false), 1200);
+        timerRef.current = setTimeout(() => setWarned(false), 2500);
       }
     }
-
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
@@ -32,22 +31,24 @@ export function StickyFooter() {
   }, []);
 
   return (
-    <div
-      className={[
-        "fixed bottom-0 left-0 right-0 z-50",
-        "bg-cb-surface border-t border-cb-border px-6 py-3",
-        "flex items-center gap-2",
-        isPulsing ? "tab-warning border-cb-error" : "",
-      ].join(" ")}
-    >
-      <AlertTriangle
-        size={16}
-        aria-hidden="true"
-        style={{ color: "var(--warning)", flexShrink: 0 }}
-      />
-      <p className="font-body text-[13px] text-cb-secondary">
-        Keep this tab open until complete
-      </p>
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-4">
+      <motion.div
+        role="status"
+        initial={{ y: 40, opacity: 0 }}
+        animate={warned ? { y: 0, opacity: 1, x: [0, -6, 6, -4, 4, 0] } : { y: 0, opacity: 1, x: 0 }}
+        transition={{ duration: 0.45 }}
+        className="pointer-events-auto flex items-center gap-2.5 rounded-full border bg-cb-surface px-4 py-2.5 shadow-card"
+        style={{ borderColor: warned ? "var(--error)" : "var(--border)" }}
+      >
+        <MonitorSmartphone
+          size={15}
+          aria-hidden="true"
+          style={{ color: warned ? "var(--error)" : "var(--accent-blue)", flexShrink: 0 }}
+        />
+        <p className="font-body text-[13px] font-medium text-cb-primary">
+          {warned ? "Please come back — keep this tab open" : "Keep this tab open until the run finishes"}
+        </p>
+      </motion.div>
     </div>
   );
 }

@@ -5,6 +5,7 @@
    ───────────────────────────────────────────── */
 
 import type { ReactNode } from "react";
+import { StaggerItem } from "@/components/motion/Reveal";
 
 interface StepCardProps {
   number: string;
@@ -14,7 +15,10 @@ interface StepCardProps {
 
 export function StepCard({ number, title, body }: StepCardProps) {
   return (
-    <li className="flex w-full items-start gap-4 rounded-card bg-cb-surface p-[22px] drop-shadow-[0_20px_24px_rgba(20,20,59,0.08)]">
+    <StaggerItem
+      as="li"
+      className="flex w-full items-start gap-4 rounded-card bg-cb-surface p-[22px] drop-shadow-[0_20px_24px_rgba(20,20,59,0.08)]"
+    >
       <span
         aria-hidden="true"
         className="flex size-11 shrink-0 items-center justify-center rounded-[22px] bg-cb-green-dim font-display text-[20px] font-semibold text-cb-blue"
@@ -27,6 +31,6 @@ export function StepCard({ number, title, body }: StepCardProps) {
         </h3>
         <p className="font-body text-[15px] leading-[1.5] text-cb-secondary">{body}</p>
       </div>
-    </li>
+    </StaggerItem>
   );
 }

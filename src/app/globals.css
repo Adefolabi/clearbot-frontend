@@ -27,6 +27,7 @@
   --on-accent:       #FFFFFF;   /* color/on-accent */
   --error:           #D92D20;
   --warning:         #B45309;
+  --success:         #12805C;
 
   --radius-card:     28px;
   --radius-control:  14px;
@@ -201,8 +202,10 @@ body {
 }
 
 /* ─── Page animation wrapper ─────────────────── */
+/* Route transitions now come from app/template.tsx (Motion). The class is kept
+   as a no-op so screens that still carry it don't animate twice. */
 .page-enter {
-  animation: pageIn 300ms ease-out both;
+  animation: none;
 }
 
 @keyframes pageIn {

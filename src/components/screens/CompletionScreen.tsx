@@ -2,36 +2,80 @@
 
 /* ─────────────────────────────────────────────
    CLEARBOT — CompletionScreen component
-   Screen 4b: The celebration payoff screen.
-   Heading and subtitle adapt when some courses
-   failed. A named warning card lists every
-   course code the bot couldn't submit so the
-   student knows exactly what to handle manually.
+   The payoff screen: a drawn check mark with a
+   soft ring pulse, staggered summary stats, and
+   a clear list of any courses that still need a
+   manual assessment.
    ───────────────────────────────────────────── */
 
-import { useEffect, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { motion } from "motion/react";
+import { AlertTriangle, ExternalLink, Link2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { useSession } from "@/hooks/useSession";
+import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
+import { Stagger, StaggerItem } from "@/components/motion/Reveal";
 
 const BOWEN_PORTAL = "https://bowenstudent.bowen.edu.ng/v2/dashboard2.php";
-
-/* 8 particles at equal angular intervals */
-const PARTICLES = Array.from({ length: 8 }, (_, i) => {
-  const angle = (i / 8) * 2 * Math.PI;
-  const dist = 60;
-  return {
-    tx: `${Math.cos(angle) * dist}px`,
-    ty: `${Math.sin(angle) * dist}px`,
-    delay: `${800 + i * 30}ms`,
-  };
-});
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 function formatTimeTaken(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+
+function SuccessMark({ warning }: { warning: boolean }) {
+  const color = warning ? "var(--warning)" : "var(--success)";
+  return (
+    <div className="relative flex size-[104px] items-center justify-center">
+      {/* Expanding halo */}
+      <motion.span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-full"
+        style={{ background: color, opacity: 0.12 }}
+        initial={{ scale: 0.4, opacity: 0 }}
+        animate={{ scale: [0.4, 1.25, 1], opacity: [0, 0.18, 0.12] }}
+        transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
+      />
+      <svg width="88" height="88" viewBox="0 0 88 88" fill="none" aria-hidden="true" className="relative">
+        <motion.circle
+          cx="44"
+          cy="44"
+          r="40"
+          stroke={color}
+          strokeWidth="3"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.7, ease: EASE }}
+        />
+        <motion.path
+          d={warning ? "M44 26 L44 50 M44 60 L44 61" : "M27 45 L39 57 L62 32"}
+          stroke={color}
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.45, ease: EASE, delay: 0.55 }}
+        />
+      </svg>
+    </div>
+  );
+}
+
+function StatCard({ value, label, tone, text }: { value?: number; text?: string; label: string; tone: string }) {
+  return (
+    <div className="flex flex-1 flex-col items-center gap-1 rounded-[16px] border border-cb-border bg-cb-surface px-3 py-3.5">
+      {value !== undefined ? (
+        <AnimatedNumber value={value} className="font-display text-[24px] font-semibold leading-none" />
+      ) : (
+        <span className="font-display text-[22px] font-semibold leading-none tabular-nums">{text}</span>
+      )}
+      <span className="font-body text-[11px] font-semibold uppercase tracking-[0.08em] text-cb-muted">{label}</span>
+      <span aria-hidden="true" className="mt-0.5 h-[3px] w-5 rounded-full" style={{ background: tone }} />
+    </div>
+  );
 }
 
 export function CompletionScreen() {
@@ -41,209 +85,82 @@ export function CompletionScreen() {
   const failedCourses = session.failedCourses ?? [];
   const hasFailed = failedCourses.length > 0;
 
-  const [showContent, setShowContent] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setShowContent(true), 1000);
-    return () => clearTimeout(t);
-  }, []);
-
   async function handleSaveLink() {
     try {
       await navigator.clipboard.writeText(window.location.origin);
-      addToast("Link copied to clipboard!", "success");
+      addToast("Link copied. Use it again next semester.", "success");
     } catch {
-      addToast("Could not copy — please copy the URL manually.", "warning");
+      addToast("Couldn't copy the link — please copy the address bar instead.", "warning");
     }
   }
 
   return (
-    <div className="page-enter px-6 pb-12 flex flex-col items-center text-center">
-      {/* ── Animated checkmark ───────────────────── */}
-      <div className="relative mt-12 mb-6 flex items-center justify-center">
-        {PARTICLES.map((p, i) => (
-          <div
-            key={i}
-            className="particle"
-            style={{
-              ["--tx" as string]: p.tx,
-              ["--ty" as string]: p.ty,
-              animationDelay: p.delay,
-            }}
-          />
-        ))}
+    <div className="flex flex-col items-center px-6 pb-12 pt-10 text-center">
+      <SuccessMark warning={hasFailed} />
 
-        <svg
-          width="96"
-          height="96"
-          viewBox="0 0 96 96"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle
-            cx="48"
-            cy="48"
-            r="44"
-            stroke="var(--accent-green)"
-            strokeWidth="3"
-            className="circle-path"
-          />
-          <path
-            d="M30 48 L43 61 L66 36"
-            stroke="var(--accent-green)"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="check-path"
-          />
-        </svg>
-      </div>
-
-      {/* ── Heading — adapts when some courses failed ── */}
-      <div
-        className={showContent ? "animate-fadeUp" : "opacity-0"}
-        style={{ animationDelay: "200ms" }}
-      >
-        <h1
-          className="font-display font-semibold text-cb-primary"
-          style={{ fontSize: "40px", lineHeight: 1.1 }}
-        >
-          {hasFailed ? "Almost done!" : "All done!"}
-        </h1>
-        <p className="font-body text-[15px] text-cb-secondary mt-2">
-          {hasFailed
-            ? `${summary?.completed ?? 0} courses assessed. ${failedCourses.length} couldn't be submitted — see below.`
-            : "All lecturer assessments completed. You can now apply for clearance on SSHUB."}
-        </p>
-      </div>
-
-      {/* ── Stats pills ───────────────────────────── */}
-      {summary && showContent && (
-        <div
-          className="flex gap-3 mt-6 w-full animate-fadeUp"
-          style={{ animationDelay: "350ms" }}
-        >
-          <StatPill
-            value={String(summary.completed)}
-            label="assessed"
-            color="var(--accent-green)"
-          />
-          {summary.skipped > 0 && (
-            <StatPill
-              value={String(summary.skipped)}
-              label="skipped"
-              color="var(--text-muted)"
-            />
-          )}
-          {summary.failed > 0 && (
-            <StatPill
-              value={String(summary.failed)}
-              label="failed"
-              color="var(--error)"
-            />
-          )}
-          {summary.timeTaken !== undefined && (
-            <StatPill
-              value={formatTimeTaken(summary.timeTaken)}
-              label="total time"
-              color="var(--accent-blue)"
-            />
-          )}
-        </div>
-      )}
-
-      {/* ── Failed courses warning card ───────────── */}
-      {hasFailed && showContent && (
-        <div
-          className="w-full mt-5 rounded-[12px] border bg-cb-surface p-4 text-left animate-fadeUp"
-          style={{
-            borderColor: "var(--warning)",
-            borderLeftWidth: "4px",
-            animationDelay: "450ms",
-          }}
-        >
-          <div className="flex items-center gap-2 mb-3">
-            <AlertTriangle
-              size={15}
-              aria-hidden="true"
-              style={{ color: "var(--warning)", flexShrink: 0 }}
-            />
-            <p className="font-body font-medium text-[13px] text-cb-primary">
-              These courses need manual assessment:
-            </p>
-          </div>
-
-          <ul className="flex flex-col gap-1.5">
-            {failedCourses.map((code) => (
-              <li key={code} className="flex items-center gap-2">
-                <span
-                  className="font-body font-medium text-[13px]"
-                  style={{ color: "var(--warning)" }}
-                >
-                  ✕
-                </span>
-                <span className="font-body text-[13px] text-cb-primary">
-                  {code}
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          <p className="font-body text-[12px] text-cb-muted mt-3 leading-relaxed">
-            Log in to SSHUB and assess these lecturers manually before applying for clearance.
+      <Stagger className="flex w-full flex-col items-center" delay={0.7} gap={0.09}>
+        <StaggerItem className="mt-6">
+          <h1 className="font-display text-[36px] font-semibold leading-[1.1] tracking-[-0.02em] text-cb-primary">
+            {hasFailed ? "Almost done" : "All done"}
+          </h1>
+          <p className="mx-auto mt-2 max-w-[360px] font-body text-[15px] leading-[1.5] text-cb-secondary">
+            {hasFailed
+              ? `${summary?.completed ?? 0} courses assessed. ${failedCourses.length} still need a manual assessment.`
+              : "Every lecturer assessment is complete. You can now apply for clearance on SSHUB."}
           </p>
-        </div>
-      )}
+        </StaggerItem>
 
-      {/* ── CTAs ─────────────────────────────────── */}
-      <div
-        className={`flex flex-col gap-3 w-full mt-8 ${showContent ? "animate-fadeUp" : "opacity-0"}`}
-        style={{ animationDelay: "550ms" }}
-      >
-        <Button
-          variant="primary"
-          fullWidth
-          onClick={() => window.open(BOWEN_PORTAL, "_blank", "noopener,noreferrer")}
-          aria-label="Open Bowen student portal dashboard"
-        >
-          {hasFailed ? "Go to SSHUB →" : "Print My Clearance →"}
-        </Button>
+        {summary && (
+          <StaggerItem className="mt-7 flex w-full gap-3">
+            <StatCard value={summary.completed} label="Assessed" tone="var(--success)" />
+            {summary.skipped > 0 && <StatCard value={summary.skipped} label="Skipped" tone="var(--text-muted)" />}
+            {summary.failed > 0 && <StatCard value={summary.failed} label="Failed" tone="var(--error)" />}
+            {summary.timeTaken !== undefined && (
+              <StatCard text={formatTimeTaken(summary.timeTaken)} label="Time" tone="var(--accent-blue)" />
+            )}
+          </StaggerItem>
+        )}
 
-        <Button
-          variant="secondary"
-          fullWidth
-          onClick={handleSaveLink}
-          aria-label="Save CLEARBOT link for next semester"
-        >
-          Save this link for next semester
-        </Button>
-      </div>
-    </div>
-  );
-}
+        {hasFailed && (
+          <StaggerItem className="mt-5 w-full">
+            <div className="rounded-[16px] border border-cb-border bg-cb-surface p-4 text-left">
+              <div className="mb-3 flex items-center gap-2">
+                <AlertTriangle size={15} aria-hidden="true" style={{ color: "var(--warning)", flexShrink: 0 }} />
+                <p className="font-body text-[13px] font-semibold text-cb-primary">
+                  Assess these on SSHUB before applying for clearance
+                </p>
+              </div>
+              <ul className="flex flex-wrap gap-2">
+                {failedCourses.map((code) => (
+                  <li
+                    key={code}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-cb-border bg-cb-base px-2 py-1 font-mono text-[12px] text-cb-primary"
+                  >
+                    <XCircle size={12} aria-hidden="true" style={{ color: "var(--error)" }} />
+                    {code}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </StaggerItem>
+        )}
 
-/* ─── Helper: stat pill ──────────────────────── */
-
-function StatPill({
-  value,
-  label,
-  color,
-}: {
-  value: string;
-  label: string;
-  color: string;
-}) {
-  return (
-    <div className="flex-1 flex flex-col items-center justify-center rounded-[10px] border border-cb-border bg-cb-surface px-3 py-3">
-      <span
-        className="font-display font-semibold text-[20px] leading-none"
-        style={{ color }}
-      >
-        {value}
-      </span>
-      <span className="font-body text-[11px] text-cb-muted mt-1 leading-none">
-        {label}
-      </span>
+        <StaggerItem className="mt-8 flex w-full flex-col gap-3">
+          <Button
+            variant="primary"
+            fullWidth
+            onClick={() => window.open(BOWEN_PORTAL, "_blank", "noopener,noreferrer")}
+            aria-label="Open Bowen student portal dashboard"
+          >
+            {hasFailed ? "Open SSHUB" : "Print my clearance"}
+            <ExternalLink size={16} aria-hidden="true" />
+          </Button>
+          <Button variant="secondary" fullWidth onClick={handleSaveLink} aria-label="Copy CLEARBOT link for next semester">
+            <Link2 size={16} aria-hidden="true" />
+            Save this link for next semester
+          </Button>
+        </StaggerItem>
+      </Stagger>
     </div>
   );
 }

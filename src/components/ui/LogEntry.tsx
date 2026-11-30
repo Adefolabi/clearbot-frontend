@@ -2,117 +2,144 @@
 
 /* ─────────────────────────────────────────────
    CLEARBOT — LogEntry component
-   A single row in the live log feed. Each entry
-   slides in from the left and shows a status icon,
-   optional course code, and message text. The
-   "running" status gets a spinning icon and an
-   elevated background to highlight current activity.
+   One row of the activity log: elapsed time,
+   a status icon, an optional course badge and
+   the cleaned message. Informational notices
+   (e.g. lecturer not assigned) render as a calm
+   note, never as an error.
    ───────────────────────────────────────────── */
 
 import { RefObject } from "react";
-import type { LogEntry as LogEntryType } from "@/types";
+import { motion } from "motion/react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Loader2,
+  MinusCircle,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
+import type { LogEntry as LogEntryType, LogStatus } from "@/types";
 import { getNoticeText } from "@/lib/logNotices";
+import { formatElapsed, formatLogMessage } from "@/lib/logFormat";
 
 interface LogEntryProps {
   entry: LogEntryType;
+  /** Highlights the newest row. */
   isRecent: boolean;
-  entryRef?: RefObject<HTMLDivElement>;
+  /** Timestamp of the first log, used to show elapsed time. */
+  startedAt?: number;
+  entryRef?: RefObject<HTMLLIElement>;
 }
 
-const ICONS: Record<string, string> = {
-  skipped:  "—",   // Fix 6: neutral dash — already assessed, not a fresh completion
-  running:  "⟳",
-  complete: "✅",
-  waiting:  "○",
-  error:    "⚠",
-  failed:   "✕",
-  info:     "·",
-  success:  "✅",
+interface StatusLook {
+  Icon: LucideIcon | null;
+  color: string;
+  label: string;
+}
+
+const LOOKS: Record<LogStatus, StatusLook> = {
+  info:     { Icon: null,          color: "var(--text-muted)",     label: "Info" },
+  running:  { Icon: Loader2,       color: "var(--accent-blue)",    label: "In progress" },
+  success:  { Icon: CheckCircle2,  color: "var(--success)",        label: "Done" },
+  complete: { Icon: CheckCircle2,  color: "var(--success)",        label: "Done" },
+  skipped:  { Icon: MinusCircle,   color: "var(--text-secondary)", label: "Skipped" },
+  error:    { Icon: AlertTriangle, color: "var(--warning)",        label: "Warning" },
+  failed:   { Icon: XCircle,       color: "var(--error)",          label: "Failed" },
 };
 
-const TEXT_COLORS: Record<string, string> = {
-  skipped:  "var(--text-secondary)", // Fix 6: secondary instead of muted — more readable
-  running:  "var(--accent-blue)",
-  complete: "var(--accent-green)",
-  waiting:  "var(--text-muted)",
-  error:    "var(--warning)",
-  failed:   "var(--error)",
-  info:     "var(--text-secondary)",
-  success:  "var(--accent-green)",
-};
+const rowMotion = {
+  initial:    { opacity: 0, y: 6 },
+  animate:    { opacity: 1, y: 0 },
+  transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+} as const;
 
-export function LogEntry({ entry, isRecent, entryRef }: LogEntryProps) {
+function Time({ entry, startedAt }: { entry: LogEntryType; startedAt?: number }) {
+  return (
+    <time
+      className="w-[42px] shrink-0 pt-[1px] font-mono text-[11px] tabular-nums text-cb-muted"
+      dateTime={new Date(entry.timestamp).toISOString()}
+    >
+      {startedAt !== undefined ? formatElapsed(entry.timestamp - startedAt) : ""}
+    </time>
+  );
+}
+
+function CourseBadge({ code }: { code: string }) {
+  return (
+    <span className="mr-2 inline-flex items-center rounded-md border border-cb-border bg-cb-base px-1.5 py-[1px] font-mono text-[11px] font-medium tracking-tight text-cb-primary">
+      {code}
+    </span>
+  );
+}
+
+export function LogEntry({ entry, isRecent, startedAt, entryRef }: LogEntryProps) {
   const noticeText = getNoticeText(entry);
 
-  // Informational notice (e.g. lecturer not assigned): neutral note, never an error.
+  // Informational notice: neutral note, never an error.
   if (noticeText) {
     return (
-      <div
+      <motion.li
         ref={entryRef}
         role="note"
         data-notice={entry.notice}
-        className="log-entry flex items-start gap-3 mx-2 my-1 px-4 py-2.5 rounded-lg border border-cb-border bg-cb-elevated"
+        className="mx-2 my-1 flex items-start gap-3 rounded-lg border border-cb-border px-3 py-2.5"
+        style={{ background: "color-mix(in srgb, var(--accent-green-dim) 45%, transparent)" }}
+        {...rowMotion}
       >
-        <span
+        <Time entry={entry} startedAt={startedAt} />
+        <Info
+          size={15}
           aria-hidden="true"
-          style={{
-            color: "var(--accent-blue)",
-            minWidth: "16px",
-            textAlign: "center",
-            marginTop: "1px",
-            fontSize: "14px",
-          }}
-        >
-          ℹ
-        </span>
-        <p className="font-body text-[13px] text-cb-secondary flex-1 min-w-0">
+          className="mt-[1px] shrink-0"
+          style={{ color: "var(--accent-blue)" }}
+        />
+        <p className="min-w-0 flex-1 font-body text-[13px] leading-[1.5] text-cb-secondary">
           {noticeText}
         </p>
-      </div>
+      </motion.li>
     );
   }
 
-  const status = entry.status ?? "info";
-  const icon = ICONS[status] ?? "·";
-  const isRunning = status === "running";
+  const status: LogStatus = entry.status ?? "info";
+  const look = LOOKS[status] ?? LOOKS.info;
+  const { Icon } = look;
+  const message = formatLogMessage(entry.message, entry.courseCode);
+  // Routine steps and skips read as secondary text; outcomes read as primary.
+  const isQuiet = status === "info" || status === "skipped";
 
   return (
-    <div
+    <motion.li
       ref={entryRef}
+      data-status={status}
       className={[
-        "log-entry flex items-start gap-3 px-4 py-2.5 rounded-lg transition-colors",
-        isRecent ? "bg-cb-elevated" : "bg-transparent",
+        "mx-2 flex items-start gap-3 rounded-lg px-3 py-2 transition-colors duration-300",
+        isRecent ? "bg-cb-base" : "bg-transparent",
       ].join(" ")}
+      {...rowMotion}
     >
-      <span
-        aria-hidden="true"
-        className={isRunning ? "spin inline-block" : "inline-block"}
-        style={{
-          color: TEXT_COLORS[status] ?? "var(--text-secondary)",
-          minWidth: "16px",
-          textAlign: "center",
-          marginTop: "1px",
-          fontSize: "14px",
-        }}
-      >
-        {icon}
-      </span>
+      <Time entry={entry} startedAt={startedAt} />
 
-      <div className="flex-1 min-w-0">
-        {entry.courseCode && (
-          <span
-            className="font-body font-medium text-[14px] mr-2"
-            style={{ color: "var(--text-primary)" }}
-          >
-            {entry.courseCode}
-          </span>
+      <span
+        className="mt-[1px] flex size-[15px] shrink-0 items-center justify-center"
+        style={{ color: look.color }}
+        aria-hidden="true"
+      >
+        {Icon ? (
+          <Icon size={15} strokeWidth={2.2} className={status === "running" ? "animate-spin" : ""} />
+        ) : (
+          <span className="size-[5px] rounded-full bg-current" />
         )}
-        <span
-          className="font-body text-[13px] text-cb-secondary"
-        >
-          {entry.message}
+      </span>
+      <span className="sr-only">{look.label}: </span>
+
+      <p className="min-w-0 flex-1 font-body text-[13px] leading-[1.5]">
+        {entry.courseCode && <CourseBadge code={entry.courseCode} />}
+        <span style={{ color: isQuiet ? "var(--text-secondary)" : "var(--text-primary)" }}>
+          {message}
         </span>
-      </div>
-    </div>
+      </p>
+    </motion.li>
   );
 }

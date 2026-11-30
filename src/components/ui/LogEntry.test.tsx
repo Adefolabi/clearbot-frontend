@@ -66,7 +66,8 @@ describe("skipped logs", () => {
     "Lecturer not assigned (no assessable rows), skipping",
   ])("render neutrally: %s", (message) => {
     const html = render({ status: "skipped", courseCode: "CSC 301", message });
-    expect(html).toContain(message);
+    // Display text is sentence-cased, so compare case-insensitively.
+    expect(html.toLowerCase()).toContain(message.toLowerCase());
     expect(html).toContain("var(--text-secondary)");
     expect(html).not.toContain("var(--error)");
     expect(html).not.toContain("var(--warning)");

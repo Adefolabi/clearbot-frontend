@@ -21,6 +21,7 @@ const config: Config = {
         "cb-border":   "var(--border)",
         "cb-error":    "var(--error)",
         "cb-warning":  "var(--warning)",
+        "cb-success":  "var(--success)",
         "cb-control":  "var(--control-border)",
         "cb-on-accent":"var(--on-accent)",
       },

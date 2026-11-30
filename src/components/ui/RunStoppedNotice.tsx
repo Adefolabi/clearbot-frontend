@@ -7,6 +7,8 @@
    that retrying costs nothing.
    ───────────────────────────────────────────── */
 
+import { Info } from "lucide-react";
+
 interface RunStoppedNoticeProps {
   completedBefore: number;
   totalCourses: number;
@@ -26,12 +28,7 @@ export function RunStoppedNotice({ completedBefore, totalCourses }: RunStoppedNo
       role="status"
       className="mt-6 flex items-start gap-3 rounded-[12px] border border-cb-border bg-cb-elevated p-4"
     >
-      <span
-        aria-hidden="true"
-        style={{ color: "var(--accent-blue)", fontSize: "16px", lineHeight: "20px" }}
-      >
-        ℹ
-      </span>
+      <Info size={16} aria-hidden="true" className="mt-[2px] shrink-0" style={{ color: "var(--accent-blue)" }} />
       <div className="flex flex-col gap-1.5">
         <p className="font-body font-medium text-[14px] text-cb-primary">
           Don&apos;t panic. Nothing is lost.

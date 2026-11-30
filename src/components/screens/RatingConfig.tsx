@@ -146,8 +146,9 @@ export function RatingConfig() {
           loadingText="Starting bot..."
           onClick={handleStart}
           aria-label="Start assessment"
+          withArrow
         >
-          Start Assessment →
+          Start assessment
         </Button>
 
         <div className="flex items-start gap-2 mt-3">
