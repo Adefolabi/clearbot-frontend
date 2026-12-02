@@ -9,6 +9,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { TopBar } from "@/components/layout/TopBar";
+import { PageTracker } from "@/components/layout/PageTracker";
 import { SessionProvider } from "@/hooks/useSession";
 import { ToastProvider } from "@/components/ui/Toast";
 import { MotionProvider } from "@/components/motion/MotionProvider";
@@ -43,6 +44,7 @@ export default function RootLayout({
         <MotionProvider>
           <SessionProvider>
             <ToastProvider>
+              <PageTracker />
               <TopBar />
               <main className="w-full">{children}</main>
             </ToastProvider>

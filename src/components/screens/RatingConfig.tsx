@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/ui/Toast";
 import { startAssessment, ApiError } from "@/lib/api";
+import { track } from "@/lib/track";
 // Fix 3: Course type import removed — no hardcoded course list
 
 /** Turns a failed /start call into a message the student can act on. */
@@ -65,6 +66,7 @@ export function RatingConfig() {
     }
 
     setIsLoading(true);
+    track("start_clicked", { matric: session.matricNumber });
     try {
       // Fix 3: perCourseRatings omitted — bot uses defaultRating for all courses
       const { jobId } = await startAssessment({

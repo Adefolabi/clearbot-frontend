@@ -84,6 +84,40 @@ export async function startAssessment(
   });
 }
 
+/* ─── Admin ───────────────────────────────────── */
+
+export interface AdminStats {
+  days: number;
+  generatedAt: string;
+  funnel: { key: string; label: string; count: number }[];
+  payments: {
+    initiated: number;
+    paid: number;
+    incomplete: number;
+    revenueKobo: number;
+    popupOpened: number;
+    popupClosedWithoutPaying: number;
+  };
+  assessments: {
+    started: number;
+    completed: number;
+    failed: number;
+    inProgress: number;
+    free: number;
+    coursesAssessed: number;
+  };
+  topFailures: { reason: string; count: number }[];
+  stoppedAtPayment: { matricNumber: string; at: string; openedPopup: boolean; closedPopup: boolean }[];
+  series: { day: string; visitors: number; paid: number; completed: number }[];
+  recent: { type: string; matric: string | null; at: string; meta: Record<string, unknown> | null }[];
+}
+
+export async function fetchAdminStats(secret: string, days: number): Promise<AdminStats> {
+  return request<AdminStats>(`/api/admin/stats?days=${days}`, {
+    headers: { "Content-Type": "application/json", "X-Admin-Secret": secret },
+  });
+}
+
 /** Returns the full EventSource URL for a given job ID. */
 export function getProgressUrl(jobId: string): string {
   return `${API_URL}/api/assessment/progress/${jobId}`;
