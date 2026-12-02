@@ -11,7 +11,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, LogOut, RefreshCw, XCircle } from "lucide-react";
-import { ApiError, fetchAdminStats, type AdminStats } from "@/lib/api";
+import {
+  ApiError,
+  fetchAdminPromo,
+  fetchAdminStats,
+  updateAdminPromo,
+  type AdminPromo,
+  type AdminStats,
+} from "@/lib/api";
 
 const SECRET_KEY = "clearbot_admin_secret";
 const RANGES = [7, 30, 90];
@@ -134,6 +141,177 @@ function DailyChart({ series }: { series: AdminStats["series"] }) {
   );
 }
 
+/* ─── Free-spots control ──────────────────────── */
+
+function PromoCard({
+  promo,
+  busy,
+  onChange,
+}: {
+  promo: AdminPromo;
+  busy: boolean;
+  onChange: (body: { freeLimit?: number; delta?: number; active?: boolean }) => void;
+}) {
+  const [custom, setCustom] = useState("");
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const pctUsed = promo.limit > 0 ? Math.min(100, (promo.claimed / promo.limit) * 100) : 0;
+  const step = (delta: number) => (
+    <button
+      key={delta}
+      type="button"
+      disabled={busy}
+      onClick={() => onChange({ delta })}
+      className="min-h-10 min-w-12 rounded-control border border-cb-control bg-cb-base px-3 font-body text-[14px] font-bold text-cb-primary disabled:opacity-50"
+    >
+      {delta > 0 ? `+${delta}` : delta}
+    </button>
+  );
+
+  return (
+    <Card title="Free spots (launch offer)">
+      {promo.paymentsPausedEnv && (
+        <p className="mb-4 flex items-start gap-2 rounded-[12px] bg-cb-elevated px-3.5 py-3 font-body text-[14px] text-cb-primary">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-cb-warning" />
+          <span>
+            <b>PAYMENTS_PAUSED is on in Railway,</b> so every student is free regardless of these controls. Remove that
+            variable to let this switch decide.
+          </span>
+        </p>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+        {/* Counter */}
+        <div>
+          <p className="font-display text-[44px] font-semibold leading-none tracking-[-0.02em] text-cb-primary">
+            {promo.claimed}
+            <span className="text-cb-muted"> / {promo.limit}</span>
+          </p>
+          <p className="mt-1 font-body text-[14px] text-cb-secondary">
+            free spots claimed · <b className="text-cb-primary">{promo.remaining}</b> left
+          </p>
+          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-cb-elevated">
+            <div className="h-full rounded-full bg-cb-success transition-[width] duration-500" style={{ width: `${pctUsed}%` }} />
+          </div>
+          <p className="mt-3 flex items-center gap-2 font-body text-[14px]">
+            <span
+              className={`inline-block h-2.5 w-2.5 rounded-full ${promo.open ? "bg-cb-success" : "bg-cb-error"}`}
+              aria-hidden="true"
+            />
+            <span className="text-cb-primary">
+              {!promo.active
+                ? "Offer ended — everyone pays"
+                : promo.remaining === 0
+                  ? "Offer full — everyone pays"
+                  : "Offer live — new students are free"}
+            </span>
+          </p>
+        </div>
+
+        {/* Controls */}
+        <div className="flex flex-col gap-4">
+          <div>
+            <p className="mb-2 font-body text-[13px] font-semibold text-cb-secondary">Change the number of free spots</p>
+            <div className="flex flex-wrap gap-2">
+              {[-10, -5, -1, 1, 5, 10].map(step)}
+            </div>
+            <form
+              className="mt-2 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const n = Number.parseInt(custom, 10);
+                if (Number.isInteger(n) && n >= 0) {
+                  onChange({ freeLimit: n });
+                  setCustom("");
+                }
+              }}
+            >
+              <input
+                type="number"
+                min={0}
+                inputMode="numeric"
+                value={custom}
+                onChange={(e) => setCustom(e.target.value)}
+                placeholder="Set total…"
+                aria-label="Set total free spots"
+                className="min-h-10 w-32 rounded-control border border-cb-control bg-cb-base px-3 font-body text-[14px] text-cb-primary outline-none focus:border-cb-green"
+              />
+              <button
+                type="submit"
+                disabled={busy || custom === ""}
+                className="min-h-10 rounded-control border border-cb-control bg-cb-base px-3.5 font-body text-[14px] font-bold text-cb-primary disabled:opacity-50"
+              >
+                Set
+              </button>
+            </form>
+          </div>
+
+          <div>
+            {promo.active ? (
+              confirmEnd ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-body text-[14px] text-cb-primary">Everyone pays ₦1,500 from now on?</span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setConfirmEnd(false);
+                      onChange({ active: false });
+                    }}
+                    className="min-h-10 rounded-control bg-cb-error px-3.5 font-body text-[14px] font-bold text-cb-on-accent disabled:opacity-50"
+                  >
+                    Yes, start charging
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmEnd(false)}
+                    className="min-h-10 rounded-control border border-cb-control px-3.5 font-body text-[14px] font-semibold text-cb-secondary"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setConfirmEnd(true)}
+                  className="min-h-11 rounded-control bg-cb-green px-4 font-body text-[15px] font-bold text-cb-on-accent disabled:opacity-50"
+                >
+                  End free offer &amp; start charging
+                </button>
+              )
+            ) : (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onChange({ active: true })}
+                className="min-h-11 rounded-control border border-cb-success px-4 font-body text-[15px] font-bold text-cb-success disabled:opacity-50"
+              >
+                Resume free offer
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {promo.claims && promo.claims.length > 0 && (
+        <details className="mt-5">
+          <summary className="cursor-pointer font-body text-[14px] font-semibold text-cb-secondary">
+            Who has a free spot ({promo.claims.length})
+          </summary>
+          <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
+            {promo.claims.map((c) => (
+              <li key={c.matricNumber} className="flex justify-between py-1 font-body text-[14px]">
+                <span className="tabular-nums text-cb-primary">{c.matricNumber}</span>
+                <span className="text-[13px] text-cb-muted">{timeAgo(c.claimedAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </Card>
+  );
+}
+
 /* ─── Login gate ──────────────────────────────── */
 
 function SecretGate({ onSubmit, error, busy }: { onSubmit: (s: string) => void; error: string; busy: boolean }) {
@@ -177,6 +355,8 @@ export function AdminDashboard() {
   const [secret, setSecret] = useState<string | null>(null);
   const [days, setDays] = useState(30);
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [promo, setPromo] = useState<AdminPromo | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
@@ -190,8 +370,9 @@ export function AdminDashboard() {
     async (s: string, d: number) => {
       setBusy(true);
       try {
-        const data = await fetchAdminStats(s, d);
+        const [data, promoData] = await Promise.all([fetchAdminStats(s, d), fetchAdminPromo(s)]);
         setStats(data);
+        setPromo(promoData);
         setError("");
         sessionStorage.setItem(SECRET_KEY, s);
         setSecret(s);
@@ -222,6 +403,20 @@ export function AdminDashboard() {
     }, REFRESH_MS);
     return () => clearInterval(id);
   }, [secret, days, load]);
+
+  async function changePromo(body: { freeLimit?: number; delta?: number; active?: boolean }) {
+    if (!secret) return;
+    setPromoBusy(true);
+    try {
+      await updateAdminPromo(secret, body);
+      setPromo(await fetchAdminPromo(secret)); // re-read so the claims list stays in sync
+      setError("");
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 401 ? "Wrong admin secret." : "Couldn't update the free spots — try again.");
+    } finally {
+      setPromoBusy(false);
+    }
+  }
 
   if (!ready) return null;
 
@@ -273,6 +468,7 @@ export function AdminDashboard() {
               sessionStorage.removeItem(SECRET_KEY);
               setSecret(null);
               setStats(null);
+              setPromo(null);
             }}
             aria-label="Sign out"
             className="flex min-h-10 min-w-10 items-center justify-center rounded-control border border-cb-control bg-cb-surface text-cb-secondary"
@@ -294,6 +490,8 @@ export function AdminDashboard() {
         </div>
       ) : (
         <>
+          {promo && <PromoCard promo={promo} busy={promoBusy} onChange={(b) => void changePromo(b)} />}
+
           {/* KPIs */}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Kpi label="Revenue" value={naira(p.revenueKobo)} sub={`${p.paid} paid · last ${stats.days} days`} tone="good" />

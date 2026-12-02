@@ -24,7 +24,7 @@ function startErrorMessage(err: unknown): string {
     return "Couldn't reach the server — check your connection and try again.";
   }
   if (err.status === 402) {
-    return "We couldn't find a confirmed payment for this matric number. If you just paid, wait a minute and try again.";
+    return "No confirmed payment or free spot for this matric number. The free spots may have just run out — go back to the login page to pay. If you just paid, wait a minute and try again.";
   }
   let serverMessage = "";
   try {

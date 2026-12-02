@@ -20,6 +20,8 @@ import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ProofChip } from "@/components/ui/ProofChip";
+import { PromoBanner } from "@/components/ui/PromoBanner";
+import { usePromo } from "@/hooks/usePromo";
 import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/ui/Toast";
 import { initiatePayment } from "@/lib/api";
@@ -34,6 +36,7 @@ export function LoginForm() {
   const router = useRouter();
   const { session, setSession, storePassword } = useSession();
   const { addToast } = useToast();
+  const promo = usePromo();
 
   const [matric, setMatric] = useState("");
   const [password, setPassword] = useState("");
@@ -143,6 +146,8 @@ export function LoginForm() {
 
         <ProofChip />
 
+        <PromoBanner />
+
         <p className="hidden font-body text-[14px] text-cb-on-accent lg:block">
           “Saved me an hour during exams”
         </p>
@@ -213,7 +218,7 @@ export function LoginForm() {
             loadingText="Checking..."
             aria-label="Continue"
           >
-            {session.paymentRef || process.env.NEXT_PUBLIC_SKIP_PAYMENT === "true"
+            {session.paymentRef || promo?.open || process.env.NEXT_PUBLIC_SKIP_PAYMENT === "true"
               ? "Continue"
               : "Continue to Payment"}
           </Button>

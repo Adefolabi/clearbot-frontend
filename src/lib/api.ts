@@ -118,6 +118,46 @@ export async function fetchAdminStats(secret: string, days: number): Promise<Adm
   });
 }
 
+export interface PromoStatus {
+  open: boolean;
+  limit: number;
+  claimed: number;
+  remaining: number;
+  allFree: boolean;
+}
+
+/** Public: "first N students are free" counter for the landing page. */
+export async function fetchPromo(): Promise<PromoStatus> {
+  return request<PromoStatus>("/api/promo", { cache: "no-store" });
+}
+
+export interface AdminPromo {
+  active: boolean;
+  open: boolean;
+  limit: number;
+  claimed: number;
+  remaining: number;
+  paymentsPausedEnv: boolean;
+  claims?: { matricNumber: string; claimedAt: string }[];
+}
+
+const adminHeaders = (secret: string) => ({ "Content-Type": "application/json", "X-Admin-Secret": secret });
+
+export async function fetchAdminPromo(secret: string): Promise<AdminPromo> {
+  return request<AdminPromo>("/api/admin/promo", { headers: adminHeaders(secret) });
+}
+
+export async function updateAdminPromo(
+  secret: string,
+  body: { freeLimit?: number; delta?: number; active?: boolean },
+): Promise<AdminPromo> {
+  return request<AdminPromo>("/api/admin/promo", {
+    method: "PUT",
+    headers: adminHeaders(secret),
+    body: JSON.stringify(body),
+  });
+}
+
 /** Returns the full EventSource URL for a given job ID. */
 export function getProgressUrl(jobId: string): string {
   return `${API_URL}/api/assessment/progress/${jobId}`;

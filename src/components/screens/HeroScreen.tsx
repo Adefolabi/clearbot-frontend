@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { ProofChip } from "@/components/ui/ProofChip";
+import { PromoBanner } from "@/components/ui/PromoBanner";
 import { StepCard } from "@/components/ui/StepCard";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
@@ -32,6 +33,10 @@ export function HeroScreen() {
 
         <StaggerItem as="p" className="font-body text-[17px] leading-[1.5] text-cb-secondary lg:max-w-[520px] xl:text-[20px]">
           Complete all your lecturer assessments automatically. ₦1,500. Takes 3 minutes.
+        </StaggerItem>
+
+        <StaggerItem className="w-full empty:hidden">
+          <PromoBanner />
         </StaggerItem>
 
         <StaggerItem className="w-full lg:w-fit">
