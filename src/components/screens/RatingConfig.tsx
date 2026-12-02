@@ -16,6 +16,7 @@ import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/ui/Toast";
 import { startAssessment, ApiError } from "@/lib/api";
 import { track } from "@/lib/track";
+import { saveActiveJob } from "@/lib/activeJob";
 // Fix 3: Course type import removed — no hardcoded course list
 
 /** Turns a failed /start call into a message the student can act on. */
@@ -76,11 +77,14 @@ export function RatingConfig() {
         defaultRating,
       });
 
+      const startedAt = Date.now();
       setSession({
         defaultRating,
         jobId,
-        jobStartedAt: Date.now(),
+        jobStartedAt: startedAt,
       });
+      // Remember the run beyond this tab so the student can resume after leaving.
+      saveActiveJob({ jobId, matricNumber: session.matricNumber, startedAt });
 
       router.push("/running");
     } catch (err) {

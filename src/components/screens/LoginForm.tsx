@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ProofChip } from "@/components/ui/ProofChip";
 import { PromoBanner } from "@/components/ui/PromoBanner";
+import { ResumeBanner } from "@/components/ui/ResumeBanner";
 import { usePromo } from "@/hooks/usePromo";
 import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/ui/Toast";
@@ -145,6 +146,8 @@ export function LoginForm() {
         </p>
 
         <ProofChip />
+
+        <ResumeBanner />
 
         <PromoBanner />
 

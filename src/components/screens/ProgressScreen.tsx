@@ -22,6 +22,7 @@ import { useSSE } from "@/hooks/useSSE";
 import { useSession } from "@/hooks/useSession";
 import { formatLogMessage } from "@/lib/logFormat";
 import { getNoticeText } from "@/lib/logNotices";
+import { clearActiveJob } from "@/lib/activeJob";
 
 // Observed average per course across live runs.
 const AVG_TIME_SECONDS = 45;
@@ -57,6 +58,7 @@ export function ProgressScreen() {
   function navigate(path: string) {
     if (navigatedRef.current) return;
     navigatedRef.current = true;
+    clearActiveJob(); // the run has ended and its result is on screen
     router.push(path);
   }
 

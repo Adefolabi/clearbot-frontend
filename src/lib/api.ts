@@ -158,6 +158,17 @@ export async function updateAdminPromo(
   });
 }
 
+export interface JobStatusResponse {
+  status: "running" | "done" | "error";
+  startedAt: string;
+  summary?: { completed: number; skipped: number; failed: number };
+}
+
+/** Throws ApiError(404) when the server no longer knows the run. */
+export async function getJobStatus(jobId: string): Promise<JobStatusResponse> {
+  return request<JobStatusResponse>(`/api/assessment/status/${jobId}`, { cache: "no-store" });
+}
+
 /** Returns the full EventSource URL for a given job ID. */
 export function getProgressUrl(jobId: string): string {
   return `${API_URL}/api/assessment/progress/${jobId}`;
