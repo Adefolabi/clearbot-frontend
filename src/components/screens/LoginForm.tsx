@@ -187,11 +187,18 @@ export function LoginForm() {
           />
 
           {/* Security note */}
-          <div className="flex items-start gap-[10px] rounded-[12px] bg-cb-green-dim px-[14px] py-3">
+          <div
+            role="note"
+            className="flex items-start gap-[10px] rounded-[12px] border border-cb-success px-[14px] py-3"
+            style={{ background: "color-mix(in srgb, var(--success) 8%, transparent)" }}
+          >
             <Icon name="lock" />
-            <p className="flex-1 font-body text-[14px] leading-[1.45] text-cb-primary">
-              Your password is never saved. Used once to log in, then gone.
-            </p>
+            <div className="flex-1 font-body text-[14px] leading-[1.45] text-cb-primary">
+              <p className="font-bold">Your credentials are not saved anywhere.</p>
+              <p className="mt-0.5 text-cb-secondary">
+                Your password is kept in memory only, used once to sign in to the portal, and never written to our database, logs or your browser storage.
+              </p>
+            </div>
           </div>
 
           {/* CTA */}
