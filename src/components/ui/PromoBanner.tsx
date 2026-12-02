@@ -17,7 +17,7 @@ export function PromoBanner({ className = "" }: { className?: string }) {
     <div
       role="status"
       className={`flex w-full flex-col gap-2.5 rounded-[14px] border border-cb-success px-4 py-3.5 lg:max-w-[520px] ${className}`}
-      style={{ background: "color-mix(in srgb, var(--success) 8%, transparent)" }}
+      style={{ background: "color-mix(in srgb, var(--success) 8%, var(--bg-surface))" }}
     >
       <div className="flex items-center gap-2.5">
         <Gift size={18} className="shrink-0 text-cb-success" aria-hidden="true" />
