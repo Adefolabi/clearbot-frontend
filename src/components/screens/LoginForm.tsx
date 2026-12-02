@@ -23,6 +23,7 @@ import { ProofChip } from "@/components/ui/ProofChip";
 import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/ui/Toast";
 import { initiatePayment } from "@/lib/api";
+import { track } from "@/lib/track";
 import { isValidMatric, normalizeMatric, isValidCampus, VALID_CAMPUSES } from "@/lib/validation";
 
 // Fix 1: values are the exact strings the backend validates against
@@ -76,6 +77,7 @@ export function LoginForm() {
     if (hasError) return;
 
     setIsLoading(true);
+    track("login_submitted", { matric: normMatric });
 
     // Dev bypass: set NEXT_PUBLIC_SKIP_PAYMENT=true in .env.local to skip Paystack
     if (process.env.NEXT_PUBLIC_SKIP_PAYMENT === "true") {

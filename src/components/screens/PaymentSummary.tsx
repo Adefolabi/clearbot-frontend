@@ -16,6 +16,7 @@ import { useSession } from "@/hooks/useSession";
 import { usePaystack } from "@/hooks/usePaystack";
 import { useToast } from "@/components/ui/Toast";
 import { checkPaymentStatus } from "@/lib/api";
+import { track } from "@/lib/track";
 
 const PROMISES = [
   "One-time charge — no subscription",
@@ -42,11 +43,15 @@ export function PaymentSummary() {
       return;
     }
 
+    const matric = session.matricNumber;
+    track("payment_popup_opened", { matric });
+
     initializePayment({
       email,
       amount,
       reference,
       async onSuccess(transaction) {
+        track("payment_success", { matric });
         // Verify server-side before proceeding.
         try {
           const status = await checkPaymentStatus(transaction.reference);
@@ -64,6 +69,7 @@ export function PaymentSummary() {
         setTimeout(() => router.push("/configure"), 1500);
       },
       onClose() {
+        track("payment_popup_closed", { matric });
         addToast("Payment cancelled — click Pay to try again.", "warning");
       },
     });
